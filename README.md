@@ -7,15 +7,16 @@ A web app that finds the best place to pitch a tent from an iPhone LiDAR scan. I
 ## Using it
 
 1. Enter the tent size. "Head to foot" is the direction you lie down.
-2. Scan the ground with a LiDAR app, export PLY, OBJ, GLB, STL or a zip of one, and open the file.
-3. Tap the map where you're standing, then on a landmark. Measure to the tent corners, or tap **See it through the camera** and aim at the landmark to overlay the tent.
+2. Scan the ground with a LiDAR app, export textured OBJ (best), GLB, PLY, STL or a zip of one, and open the file.
+3. Tap **See it through the camera** and point at the ground you scanned. The app recognises it and draws the tent in place. This needs a scan with colours (textured OBJ or GLB) and ground with things that stand out.
+4. Or tap the map where you're standing and on a landmark, and measure to the tent corners.
 
 **Phone level** needs no scan: lay the phone on the ground in a few places and compare spots.
 
 ## Limits
 
 - iPhone browsers don't expose LiDAR to web pages, so scanning happens in another app.
-- They don't expose position tracking either. The camera overlay holds only while you stay where you marked yourself.
+- They don't expose position tracking either. The camera view works out your position by matching the picture to the scan about twice a second (`site/js/locate.js`), so it can lag or lose track while you walk, and plain grass or changed light may defeat it. The fallback, two marks on the map, holds only while you stand still.
 - The scan must keep gravity as its vertical axis. Don't rotate or straighten it in the scanning app, or slopes will be wrong.
 - Scans can't show soft ground, drainage or dead branches overhead. Look for those yourself.
 

@@ -48,3 +48,11 @@ export function clipNear(poly, near = 0.1) {
   });
   return out;
 }
+
+/** Camera right, up and forward in sensor-world coordinates, row-major. */
+export function viewMatrix(R, screenAngle = 0) {
+  const c = Math.cos(screenAngle * RAD), s = Math.sin(screenAngle * RAD);
+  return [R[0] * c - R[1] * s, R[3] * c - R[4] * s, R[6] * c - R[7] * s,
+    R[0] * s + R[1] * c, R[3] * s + R[4] * c, R[6] * s + R[7] * c,
+    -R[2], -R[5], -R[8]];
+}

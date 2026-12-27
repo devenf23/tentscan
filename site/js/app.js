@@ -5,7 +5,7 @@ import { paintGround, drawMap } from './map.js';
 import { openAR, closeAR } from './ar.js';
 import { initLevel } from './level.js';
 
-const state = { terrain: null, spots: [], partial: false, picked: 0, marks: [], mode: 'photo', ground: null, view: null };
+const state = { terrain: null, spots: [], partial: false, picked: 0, marks: [], mode: 'photo', ground: null, view: null, demo: false };
 const press = (sel, key, val) => document.querySelectorAll(sel).forEach((b) => b.setAttribute('aria-pressed', b.dataset[key] === val));
 
 // --- Tent size ---
@@ -59,7 +59,7 @@ function send(d) {
   worker.postMessage({ id: ++seq, L: settings.L, W: settings.W, opts: { up: $('up').value, scale: +$('unit-scale').value }, ...d });
 }
 function load(d) {
-  state.terrain = null; $('result').hidden = true;
+  state.terrain = null; state.demo = !!d.demo; $('result').hidden = true;
   $('up').value = 'auto'; $('unit-scale').value = '1';
   status('Opening…'); send(d);
 }
@@ -111,8 +111,12 @@ function draw() {
   state.ground ||= paintGround(state.terrain, state.mode);
   state.view = drawMap($('map'), state.terrain, state.ground, state.spots, state.picked, state.marks);
   const sp = state.spots[state.picked], [a, b] = state.marks;
-  $('mark-msg').textContent = !a ? 'Tap the map where you’re standing.' : !b ? 'Now tap a landmark you can see, such as the base of a tree or a rock.' : 'Measure from your two marks to the tent corners, or line it up in the camera. Tap the map to start over.';
-  $('ar-open').disabled = !(a && b && sp);
+  $('mark-msg').textContent = !a ? 'Tap the map where you’re standing.' : !b ? 'Now tap a landmark you can see, such as the base of a tree or a rock.' : 'Measure from your two marks to the tent corners, or tap the map to start over.';
+  const photo = !!state.terrain.photo;
+  $('ar-open').disabled = !sp || state.demo || !(photo || (a && b));
+  $('ar-hint').textContent = state.demo ? 'This works with your own scan, since the example isn’t around you.'
+    : photo ? 'Do this soon after scanning, while the light is the same. The app recognises the ground, so it needs rocks, roots or patches that stand out.'
+      : 'This scan has no colours, so the app can’t recognise the ground. Make the two marks below first, then stay at mark 1 while you look. A textured OBJ export avoids this.';
   $('distances').replaceChildren();
   if (!a || !sp) return;
   const tb = document.createElement('table');
@@ -132,7 +136,8 @@ $('map').onclick = (e) => {
   state.marks.push({ x, z, h });
   draw();
 };
-$('ar-open').onclick = () => openAR(state.terrain, state.spots[state.picked], ...state.marks);
+$('ar-open').onclick = () => openAR(state.terrain, state.spots[state.picked], state.marks);
+addEventListener('need-marks', () => { $('marks-h').scrollIntoView({ block: 'center' }); $('mark-msg').textContent = 'Tap the map where you’re standing, then on a landmark. Then open the camera again and choose “Use two marks instead”.'; });
 $('ar-close').onclick = closeAR;
 document.addEventListener('visibilitychange', () => { if (document.hidden) closeAR(); });
 let lastW = innerWidth;

@@ -1,5 +1,5 @@
 import { parseFile } from './parse.js';
-import { buildTerrain } from './terrain.js';
+import { buildTerrain, groundPhoto } from './terrain.js';
 import { findSpots } from './solve.js';
 import { demoMesh } from './demo.js';
 
@@ -40,7 +40,7 @@ async function run(d) {
     terrain = null;
     terrain = buildTerrain(mesh, d.opts);
     const { w, d: deep, h, known, blocked, color, cell, x0, z0, up } = terrain;
-    postMessage({ id: d.id, terrain: { w, d: deep, h, known, blocked, color, cell, x0, z0, up } });
+    postMessage({ id: d.id, terrain: { w, d: deep, h, known, blocked, color, cell, x0, z0, up, photo: groundPhoto(mesh, terrain) } });
   }
   postMessage({ id: d.id, progress: 'Trying your tent everywhere…' });
   postMessage({ id: d.id, result: findSpots(terrain, d.L, d.W) });

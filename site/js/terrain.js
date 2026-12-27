@@ -31,16 +31,21 @@ function bounds(pos) {
   });
 }
 
-export function buildTerrain(mesh, { up = 'auto', scale = 1 } = {}) {
-  const axis = up === 'auto' ? guessUp(mesh) : up;
-  const n = mesh.pos.length / 3;
-  const P = new Float32Array(n * 3); // x, height, z in metres
+// x, height, z in metres for every point.
+function toMetres(mesh, axis, scale) {
+  const n = mesh.pos.length / 3, P = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     const x = mesh.pos[i * 3] * scale, y = mesh.pos[i * 3 + 1] * scale, z = mesh.pos[i * 3 + 2] * scale;
     P[i * 3] = x;
     P[i * 3 + 1] = axis === 'y' ? y : z;
     P[i * 3 + 2] = axis === 'y' ? z : -y;
   }
+  return P;
+}
+
+export function buildTerrain(mesh, { up = 'auto', scale = 1 } = {}) {
+  const axis = up === 'auto' ? guessUp(mesh) : up;
+  const P = toMetres(mesh, axis, scale);
   const [bx, , bz] = bounds(P), pad = 0.1;
   const x0 = bx[0] - pad, z0 = bz[0] - pad, wide = bx[1] - bx[0] + 2 * pad, deep = bz[1] - bz[0] + 2 * pad;
   if (wide > 500 || deep > 500) throw new Error(`This scan measures ${Math.round(wide)} × ${Math.round(deep)} m, which can’t be right. Change “File units” under Scan settings.`);
@@ -52,7 +57,7 @@ export function buildTerrain(mesh, { up = 'auto', scale = 1 } = {}) {
     g = raster(mesh, P, x0, z0, wide, deep, cell);
   }
   fillHoles(g);
-  return { ...g, x0, z0, cell, up: axis };
+  return { ...g, x0, z0, cell, up: axis, scale };
 }
 
 function eachSample(mesh, P, cell, emit) {
@@ -135,4 +140,32 @@ export function heightAt(t, x, z) {
   const i = Math.floor((x - t.x0) / t.cell), j = Math.floor((z - t.z0) / t.cell);
   if (i < 0 || j < 0 || i >= t.w || j >= t.d || !t.known[j * t.w + i]) return null;
   return t.h[j * t.w + i];
+}
+
+/** A top-down greyscale photo of the ground from the scan's own colours, for matching against the camera. */
+export function groundPhoto(mesh, t, want = 0.02) {
+  if (!t.color) return null;
+  const res = Math.max(want, Math.sqrt((t.w * t.d * t.cell * t.cell) / 1.5e6)), w = Math.floor((t.w * t.cell) / res), d = Math.floor((t.d * t.cell) / res);
+  const sum = new Float32Array(w * d), cnt = new Uint16Array(w * d), gray = new Uint8Array(w * d), mask = new Uint8Array(w * d);
+  eachSample(mesh, toMetres(mesh, t.up, t.scale), res, (x, y, z, r, g, b) => {
+    const i = Math.floor((x - t.x0) / res), j = Math.floor((z - t.z0) / res);
+    if (r < 0 || i < 0 || j < 0 || i >= w || j >= d) return;
+    const h = heightAt(t, x, z);
+    if (h === null || Math.abs(y - h) > 0.12) return;
+    const o = j * w + i;
+    if (cnt[o] < 65535) { sum[o] += 0.3 * r + 0.59 * g + 0.11 * b; cnt[o]++; }
+  });
+  for (let o = 0; o < sum.length; o++) if (cnt[o]) { gray[o] = sum[o] / cnt[o]; mask[o] = 1; }
+  // Close pinholes between samples.
+  for (let pass = 0; pass < 2; pass++) {
+    const m0 = mask.slice();
+    for (let j = 1; j < d - 1; j++) for (let i = 1; i < w - 1; i++) {
+      const o = j * w + i;
+      if (m0[o]) continue;
+      let n = 0, s = 0;
+      for (const q of [o - 1, o + 1, o - w, o + w, o - w - 1, o - w + 1, o + w - 1, o + w + 1]) if (m0[q]) { n++; s += gray[q]; }
+      if (n >= 3) { gray[o] = s / n; mask[o] = 1; }
+    }
+  }
+  return { w, d, res, x0: t.x0, z0: t.z0, gray, mask };
 }

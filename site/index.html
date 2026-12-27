@@ -41,8 +41,8 @@
   <section id="tab-scan">
     <div id="start">
       <ol class="steps">
-        <li>Scan the ground with a LiDAR app, such as 3d Scanner App. Walk slowly with the phone aimed down.</li>
-        <li>Export it as <b>PLY</b>, <b>OBJ</b> or <b>GLB</b> and choose <b>Save to Files</b>.</li>
+        <li>Scan the ground with a LiDAR app, such as 3d Scanner App. Walk slowly with the phone aimed down, and include rocks or roots nearby.</li>
+        <li>Export it as <b>textured OBJ</b> or <b>GLB</b>, which the camera view needs, and choose <b>Save to Files</b>.</li>
         <li>Open that file here. It stays on your phone.</li>
       </ol>
     </div>
@@ -67,10 +67,11 @@
       <dl id="stats"></dl>
 
       <h2>Find it on the ground</h2>
+      <button class="btn primary" id="ar-open" disabled>See it through the camera</button>
+      <p class="hint" id="ar-hint"></p>
+      <h3 id="marks-h">Or measure to it</h3>
       <p id="mark-msg"></p>
       <div id="distances"></div>
-      <button class="btn primary" id="ar-open" disabled>See it through the camera</button>
-      <p class="hint">Once lined up, stay in that spot and turn the phone to look around. iPhone browsers can’t follow you as you walk. If you move, mark your new position.</p>
 
       <details>
         <summary>Scan settings</summary>
@@ -116,6 +117,7 @@
   <div class="ar-bottom">
     <p id="ar-msg" role="status"></p>
     <button class="btn primary" id="ar-lock">Lock on</button>
+    <button class="btn" id="ar-marks" hidden>Use two marks instead</button>
     <details id="ar-adjust" hidden>
       <summary>Nudge it into place</summary>
       <label>Turn <input type="range" id="ar-yaw" min="-20" max="20" step="0.5" value="0"></label>
