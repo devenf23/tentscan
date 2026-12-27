@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TentScan</title>
+<meta name="description" content="Find the flattest, most level place for your tent from an iPhone LiDAR scan.">
+<meta name="theme-color" content="#e3eadb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101a16" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TentScan">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header>
+  <h1>TentScan</h1>
+  <div class="seg small" role="group" aria-label="Units">
+    <button data-units="ft" aria-pressed="true">ft</button><button data-units="m" aria-pressed="false">m</button>
+  </div>
+</header>
+
+<main>
+  <section class="tent" aria-labelledby="tent-h">
+    <h2 id="tent-h">Your tent</h2>
+    <div class="dims">
+      <label>Head to foot <span class="field"><input id="len" type="text" inputmode="decimal" autocomplete="off"><b data-unit>ft</b></span></label>
+      <span class="times" aria-hidden="true">×</span>
+      <label>Side to side <span class="field"><input id="wid" type="text" inputmode="decimal" autocomplete="off"><b data-unit>ft</b></span></label>
+    </div>
+    <p class="hint" id="tent-msg">“Head to foot” is the direction you lie down. Add a little for pegs and guy lines.</p>
+  </section>
+
+  <div class="seg tabs" role="group" aria-label="Method">
+    <button data-tab="scan" aria-pressed="true">LiDAR scan</button><button data-tab="level" aria-pressed="false">Phone level</button>
+  </div>
+
+  <section id="tab-scan">
+    <div id="start">
+      <ol class="steps">
+        <li>Scan the ground with a LiDAR app, such as 3d Scanner App. Walk slowly with the phone aimed down.</li>
+        <li>Export it as <b>PLY</b>, <b>OBJ</b> or <b>GLB</b> and choose <b>Save to Files</b>.</li>
+        <li>Open that file here. It stays on your phone.</li>
+      </ol>
+    </div>
+    <label class="btn primary" for="file" id="open-label">Open a scan</label>
+    <input id="file" type="file" class="sr">
+    <button class="btn" id="demo">Try an example campsite</button>
+    <p id="status" role="status" hidden></p>
+
+    <div id="result" hidden>
+      <div id="verdict"></div>
+      <div class="picks" id="picks" role="group" aria-label="Best spots"></div>
+      <figure>
+        <canvas id="map" aria-label="Map of the scan from above with the tent position marked"></canvas>
+        <figcaption>
+          <div class="seg small" role="group" aria-label="Map colours">
+            <button data-mode="photo" aria-pressed="true">Photo</button><button data-mode="height" aria-pressed="false">Height</button>
+          </div>
+          <div class="key" id="key" hidden><span>Low</span><i></i><span>High</span></div>
+          <span id="scale"></span>
+        </figcaption>
+      </figure>
+      <dl id="stats"></dl>
+
+      <h2>Find it on the ground</h2>
+      <p id="mark-msg"></p>
+      <div id="distances"></div>
+      <button class="btn primary" id="ar-open" disabled>See it through the camera</button>
+      <p class="hint">Once lined up, stay in that spot and turn the phone to look around. iPhone browsers can’t follow you as you walk. If you move, mark your new position.</p>
+
+      <details>
+        <summary>Scan settings</summary>
+        <p class="hint" id="scan-size"></p>
+        <label class="row">File units <select id="unit-scale"><option value="1">Metres (usual)</option><option value="0.01">Centimetres</option><option value="0.001">Millimetres</option><option value="0.3048">Feet</option><option value="0.0254">Inches</option></select></label>
+        <label class="row">Up direction <select id="up"><option value="auto">Automatic</option><option value="y">Y axis</option><option value="z">Z axis</option></select></label>
+        <p class="hint">Change these only if the size above is wrong or the map looks like a side view.</p>
+      </details>
+    </div>
+  </section>
+
+  <section id="tab-level" hidden>
+    <p>No scan needed. Lay the phone face up on the ground and TentScan reads the slope under it.</p>
+    <div class="dial" id="dial">
+      <svg viewBox="-100 -100 200 200" aria-hidden="true">
+        <circle r="92" class="ring"/><circle r="46" class="ring thin"/><path d="M0-92V-80M0 92V80M-92 0H-80M92 0H80" class="ring"/>
+        <g id="needle" hidden><path d="M0-76 16-44H6V20H-6V-44H-16Z"/></g>
+      </svg>
+      <output id="deg">–</output>
+      <p id="dial-msg">Turn on the sensors to begin.</p>
+    </div>
+    <button class="btn primary" id="sensor">Turn on motion sensors</button>
+    <div id="level-on" hidden>
+      <details id="zero">
+        <summary>Zero the phone first</summary>
+        <p>The camera bump tilts the phone slightly. Rest it on a flat board or hardback book, and use the same board for every reading.</p>
+        <p id="zero-msg"></p>
+        <button class="btn" id="zero-btn">Take first zero reading</button>
+      </details>
+      <h2 id="spot-name">Spot A</h2>
+      <p id="reading-msg"></p>
+      <button class="btn primary" id="take">Take reading</button>
+      <div class="pair"><button class="btn" id="next-spot" disabled>Start another spot</button><button class="btn" id="clear-spots">Clear all</button></div>
+      <ol id="ranking"></ol>
+    </div>
+  </section>
+</main>
+
+<div id="ar" hidden>
+  <video id="cam" playsinline muted autoplay></video>
+  <canvas id="overlay"></canvas>
+  <div class="ar-top"><button class="btn" id="ar-close">Close</button></div>
+  <div class="ar-bottom">
+    <p id="ar-msg" role="status"></p>
+    <button class="btn primary" id="ar-lock">Lock on</button>
+    <details id="ar-adjust" hidden>
+      <summary>Nudge it into place</summary>
+      <label>Turn <input type="range" id="ar-yaw" min="-20" max="20" step="0.5" value="0"></label>
+      <label>Height <input type="range" id="ar-eye" min="-0.6" max="0.6" step="0.02" value="0"></label>
+    </details>
+  </div>
+</div>
+</body>
+</html>
